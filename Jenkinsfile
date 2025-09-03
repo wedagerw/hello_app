@@ -20,34 +20,27 @@ pipeline {
       }
     }
 
-    stage('Build Docker Image') {
-      steps {
-        script {
-          echo "🔧 Building Docker image: ${IMAGE_NAME}:${TAG}"
-          docker.build("${IMAGE_NAME}:${TAG}")
-        }
-      }
-    }
-
-    stage('Push to Docker Hub') {
-      steps {
-        script {
-          echo "📦 Pushing image to Docker Hub..."
-          withDockerRegistry([credentialsId: 'docker-hub-creds']) {
-            docker.image("${IMAGE_NAME}:${TAG}").push()
-          }
-        }
-      }
-    }
-  }
-
-  post {
-    success {
-      echo "✅ Build and push completed successfully!"
-      cleanWs()
-    }
-    failure {
-      echo "❌ Build failed. Check logs for details."
+ stage('Build Docker Image') {
+  steps {
+    script {
+      echo "🔧 Starting Docker build: ${IMAGE_NAME}:${TAG}"
+      def image = docker.build("${IMAGE_NAME}:${TAG}")
+      echo "✅ Docker image built successfully: ${image.id}"
     }
   }
 }
+
+stage('Push to Docker Hub') {
+  steps {
+    script {
+      echo "📦 Preparing to push image to Docker Hub..."
+      withDockerRegistry([credentialsId: 'docker-hub-creds']) {
+        def image = docker.image("${IMAGE_NAME}:${TAG}")
+        image.push()
+        echo "🚀 Image pushed: ${IMAGE_NAME}:${TAG}"
+      }
+    }
+  }
+}
+
+
